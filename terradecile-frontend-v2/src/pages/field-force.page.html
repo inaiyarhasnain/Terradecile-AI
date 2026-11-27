@@ -1,0 +1,63 @@
+<div *ngIf="loading" class="page-state" role="status" aria-live="polite">Loading field force...</div>
+<div *ngIf="!loading && error" class="page-state"><div class="alert alert-rose" role="alert">{{ error }}</div>
+  <button class="btn btn-primary" (click)="load()">Try again</button></div>
+<div *ngIf="!loading && !error" class="page jwt-page-shell">
+  <div class="page-title jwt-dashboard-head"><div class="jwt-dash-titles"><h1>Field Force Performance</h1>
+    <p class="muted">Prescription volume credited to each representative.</p></div></div>
+  <section *ngIf="canAssign" class="card jwt-table-card" aria-labelledby="roster-alignment-title">
+    <div class="card-header"><div><h2 id="roster-alignment-title">Roster alignment</h2>
+      <p class="muted">Assign a representative to a territory. This updates the current roster mapping.</p></div></div>
+    <form (ngSubmit)="assignRepresentative()" class="roster-assignment-form"
+      style="display: flex; flex-wrap: wrap; gap: 16px; align-items: end; padding: 16px">
+      <div class="field" style="flex: 1 1 220px; margin: 0">
+        <label for="roster-rep">Representative</label>
+        <select id="roster-rep" name="representative" class="jwt-input" [(ngModel)]="selectedRepId" required>
+          <option *ngFor="let rep of reps" [value]="rep.repId">{{ rep.name }} ({{ rep.repId }})</option>
+        </select>
+      </div>
+      <div class="field" style="flex: 1 1 220px; margin: 0">
+        <label for="roster-territory">Territory</label>
+        <select id="roster-territory" name="territory" class="jwt-input" [(ngModel)]="selectedTerrNbr" required>
+          <option *ngFor="let territory of territories" [value]="territory.terrNbr">
+            {{ territory.terrName }} ({{ territory.terrNbr }})
+          </option>
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit"
+        [disabled]="savingAssignment || !selectedRep || !selectedTerrNbr || assignmentUnchanged">
+        {{ savingAssignment ? 'Saving...' : 'Save assignment' }}
+      </button>
+    </form>
+    <div *ngIf="assignmentMessage" class="alert" [class]="'alert alert-' + assignmentMessage.tone"
+      role="status" style="margin: 0 16px 16px">{{ assignmentMessage.text }}</div>
+  </section>
+  <td-reveal [delay]="80"><section class="card jwt-table-card" style="margin-top: 16px">
+    <div class="card-header jwt-filter-header">
+      <div class="jwt-category-pills">
+        <button class="jwt-cat-pill" [class.active]="filterMode === 'ALL'" (click)="filterMode = 'ALL'">All ({{ reps.length }})</button>
+        <button class="jwt-cat-pill" [class.active]="filterMode === 'ACTIVE'" (click)="filterMode = 'ACTIVE'">Active</button>
+      </div>
+      <input class="search jwt-search-input" type="search" placeholder="Search by name, territory or ID..."
+        aria-label="Search representatives" [(ngModel)]="query" style="max-width: 300px" />
+    </div>
+    <div class="table-wrap"><table class="table table-hover jwt-api-table">
+      <thead><tr><th *ngFor="let column of columns" [class.num]="column.numeric" [class.hide-mobile]="column.hideOnMobile"
+        [attr.aria-sort]="sort.key === column.key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'">
+        <button class="sort-button" (click)="toggleSort(column.key)">{{ column.label }}
+          <span class="sort-arrow">{{ sort.key === column.key ? (sort.direction === 'asc' ? '▲' : '▼') : '' }}</span></button>
+      </th></tr></thead>
+      <tbody><tr *ngFor="let rep of rows" [class.row-highlight]="isMe(rep)" [style.--i]="rep.rank">
+        <td class="num mono" style="font-weight: 600">#{{ rep.rank }}</td>
+        <td><div class="rep-cell"><span class="avatar">{{ initials(rep.name) }}</span><div>
+          <div class="rep-name">{{ rep.name }} <span *ngIf="isMe(rep)" class="badge badge-sky">You</span></div>
+          <div class="muted mono" style="font-size: 0.78rem">{{ rep.repId }}</div></div></div></td>
+        <td class="hide-mobile"><strong>{{ rep.terrName }}</strong><div class="muted mono" style="font-size: 0.75rem">{{ rep.terrNbr }}</div></td>
+        <td class="hide-mobile"><span class="badge" [class]="rep.status === 'ACTIVE' ? 'badge badge-emerald' : 'badge badge-slate'">
+          {{ rep.status === 'ACTIVE' ? 'Active' : 'Inactive' }}</span></td>
+        <td class="num mono">{{ number(rep.nrx) }}</td><td class="num hide-mobile mono">{{ number(rep.continueRx) }}</td>
+        <td class="num"><div class="trx-cell"><span class="mono" style="font-weight: 600">{{ number(rep.trx) }}</span>
+          <span class="mini-bar"><span [style.width.%]="rep.trx / maxTrx * 100"></span></span></div></td>
+      </tr><tr *ngIf="rows.length === 0"><td [attr.colspan]="columns.length" class="empty">No representatives match your search.</td></tr></tbody>
+    </table></div>
+  </section></td-reveal>
+</div>

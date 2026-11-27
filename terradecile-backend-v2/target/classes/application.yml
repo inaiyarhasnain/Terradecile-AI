@@ -1,0 +1,22 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: terradecile-ai
+  datasource:
+    url: jdbc:mysql://localhost:3306/terradecile_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:Naiyar@7788}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+app:
+  jwt:
+    # At least 32 characters. Override with the JWT_SECRET environment variable in production.
+    secret: ${JWT_SECRET:terradecile-ai-demo-secret-key-change-me-0123456789}
+    expiration-ms: 86400000
+  cors:
+    allowed-origin: http://localhost:4200,http://localhost:3000,http://127.0.0.1:3000

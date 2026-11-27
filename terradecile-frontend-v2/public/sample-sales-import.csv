@@ -1,0 +1,3 @@
+transaction_id,sales_date,zip_code,product_name,employee_code,new_rx,continue_rx
+TD-DEMO-001,2026-11-03,10001,Cardiozen,REP001,12,18
+TD-DEMO-002,2026-11-03,11201,Glucara,REP002,7,11

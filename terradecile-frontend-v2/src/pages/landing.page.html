@@ -1,0 +1,144 @@
+<div class="landing explee-theme-shell">
+  <td-public-navbar />
+  <main>
+    <section id="overview" class="hero explee-hero">
+      <div class="hero-container">
+        <div class="hero-text-block">
+          <div class="hero-tagline-badge"><span class="badge-glow-dot"></span><span>{{ site.tagline }}</span></div>
+          <h1 class="hero-headline">Intelligent Pharma <span class="hero-headline-green">Territory Optimization</span>
+            <span class="hero-headline-blue"> &amp; Real-Time Sales Intelligence</span></h1>
+          <p class="hero-subtitle">{{ site.subtitle }}</p>
+          <div class="hero-action-buttons">
+            <a routerLink="/login" class="btn btn-brand btn-lg">Explore Live Workspace &rarr;</a>
+            <a href="#how-it-works" class="btn btn-outline btn-lg" (click)="scrollTo($event, 'how-it-works')">How it works</a>
+          </div>
+        </div>
+        <div class="hero-visual-block"><td-hero-preview /></div>
+      </div>
+    </section>
+
+    <section class="metrics-section"><div class="section-container"><div class="metrics-grid">
+      <td-reveal *ngFor="let metric of metrics; let i = index" [delay]="i * 50">
+        <div class="metric-card"><span class="metric-number mono">{{ metric.value }}</span>
+          <h3 class="metric-title">{{ metric.label }}</h3><p class="metric-desc">{{ metric.description }}</p></div>
+      </td-reveal>
+    </div></div></section>
+
+    <section id="problem" class="landing-section"><div class="section-container">
+      <td-reveal><div class="section-header-center"><span class="section-kicker">Industry Inefficiencies</span>
+        <h2 class="section-title">The 3 Core Industry Pain Points</h2>
+        <p class="section-sub">Why legacy spreadsheet territory mapping creates severe operational friction across commercial life sciences.</p>
+      </div></td-reveal>
+      <div class="pain-points-grid">
+        <td-reveal *ngFor="let pain of painPoints; let i = index" [delay]="i * 80">
+          <div class="pain-card"><div class="pain-card-header"><span class="pain-number mono">{{ pain.number }}</span><span class="pain-badge">{{ pain.tag }}</span></div>
+            <h3 class="pain-title">{{ pain.title }}</h3><p class="pain-problem">{{ pain.problem }}</p>
+            <div class="pain-impact-box"><strong>Operational Consequence:</strong> {{ pain.impact }}</div></div>
+        </td-reveal>
+      </div>
+    </div></section>
+
+    <section class="landing-section spotlight-section"><div class="section-container">
+      <td-reveal><div class="section-header-center"><span class="section-kicker">Designed For Healthcare Commercial Teams</span>
+        <h2 class="section-title">Connecting Doctors, Prescriptions &amp; Field Representatives</h2>
+        <p class="section-sub">A closed-loop platform that balances physician workloads, tracks brand adoption (NRx/TRx), and deploys field reps efficiently.</p>
+      </div></td-reveal>
+      <div class="spotlight-dual-grid">
+        <td-reveal [delay]="60"><div class="spotlight-card"><div class="spotlight-img-wrap">
+          <img src="/images/doctor-prescription.jpg" alt="Doctor writing digital smart prescriptions and evaluating clinical metrics" loading="lazy" /></div>
+          <div class="spotlight-content"><span class="spotlight-tag" id="doctors">Clinical Point of Care</span>
+            <h3 class="spotlight-title" id="prescriptions">Physician Prescriptions &amp; Decile Intelligence</h3>
+            <p class="spotlight-desc">Targeted healthcare providers (HCPs) prescribe treatments like Cardiozen, Glucara, Immunexa, and Respira.
+              TerraDecile tracks weekly TRx and NRx velocity across retail and non-retail channels, ensuring high-decile doctors receive prioritized scientific detailing.</p>
+            <div class="spotlight-points"><span class="point-item">&bull; 1,916 Targeted Doctors Mapped</span>
+              <span class="point-item">&bull; Decile 1–10 Prescriber Segmentation</span><span class="point-item">&bull; Real-time New Therapy Starts (NRx)</span></div>
+          </div></div></td-reveal>
+        <td-reveal [delay]="120"><div class="spotlight-card"><div class="spotlight-img-wrap">
+          <img src="/images/field-agent-rep.jpg" alt="Pharmaceutical sales representative agent with tablet outside a medical center" loading="lazy" /></div>
+          <div class="spotlight-content"><span class="spotlight-tag" id="field-force">Field Force Deployment</span>
+            <h3 class="spotlight-title">Optimized Field Representatives &amp; Routing</h3>
+            <p class="spotlight-desc">Field reps receive compact, geographically balanced territory patches. By eliminating chaotic ZIP boundaries and redundant driving routes,
+              representatives spend up to 40% less time in highway traffic and more hours building relationships with physicians.</p>
+            <div class="spotlight-points"><span class="point-item">&bull; 38.5% Travel Time &amp; Cost Saved</span>
+              <span class="point-item">&bull; Equitable Quota Attainment Potential</span><span class="point-item">&bull; Compact Geo-Spatial Travel Routes</span></div>
+          </div></div></td-reveal>
+      </div>
+    </div></section>
+
+    <section id="how-it-works" class="landing-section bento-section"><div class="section-container">
+      <td-reveal><div class="section-header-center"><span class="section-kicker">How it works</span>
+        <h2 class="section-title">A smarter operating system for pharma commercial teams</h2>
+        <p class="section-sub">TerraDecile connects doctor coverage, prescription performance, and field execution into one operating layer so leaders can rebalance territories and prioritize every doctor with precision.</p>
+      </div></td-reveal>
+      <div class="bento-grid"><td-reveal *ngFor="let capability of capabilities; let i = index" [delay]="i * 60">
+        <div class="bento-card" [class]="'bento-card bento-card-' + (i + 1)">
+          <div class="bento-top"><span class="bento-tag">{{ capability.tag }}</span><span class="bento-num mono">0{{ i + 1 }}</span></div>
+          <h3 class="bento-title">{{ capability.title }}</h3><p class="bento-desc">{{ capability.description }}</p>
+          <div class="bento-details"><span class="check-indicator">&bull;</span><span>{{ capability.details }}</span></div>
+        </div>
+      </td-reveal></div>
+    </div></section>
+
+    <section id="why-it-different" class="landing-section difference-section"><div class="section-container"><td-reveal>
+      <div class="difference-shell"><div class="difference-copy"><span class="section-kicker">Why TerraDecile is different</span>
+        <h2 class="section-title">Built for the realities of pharma sales, not generic CRM workflows</h2>
+        <p class="section-sub">Most teams manage doctors and reps in silos. TerraDecile brings together prescriber volume, doctor deciles, geography, and field execution to show who needs attention, when they need it, and which rep should own the account.</p>
+        <div class="difference-points"><div class="difference-point"><strong>Doctor-first optimization</strong><span>Balancing workload by prescriber value and location, not just zip-code count.</span></div>
+          <div class="difference-point"><strong>Prescription intelligence</strong><span>TRx and NRx visibility tied back to the exact doctor, rep, and territory.</span></div>
+          <div class="difference-point"><strong>Field execution clarity</strong><span>Visible call coverage, rep productivity, and route efficiency built into one workflow.</span></div></div>
+      </div><div class="difference-panel"><div class="panel-stat large"><span class="panel-label">Coverage parity</span><strong>53.4% → 4.2%</strong><small>workload variance reduction</small></div>
+        <div class="panel-row"><div class="panel-stat"><span class="panel-label">HCPs mapped</span><strong>1,916</strong></div><div class="panel-stat"><span class="panel-label">Rep efficiency</span><strong>+38.5%</strong></div></div>
+        <div class="panel-callout"><span class="panel-mini-label">Operational advantage</span><p>More time with high-value doctors, less wasted travel, and cleaner attribution across every sales cycle.</p></div>
+      </div></div>
+    </td-reveal></div></section>
+
+    <section class="landing-section debugger-section"><div class="section-container">
+      <td-reveal><div class="section-header-center"><span class="section-kicker">Commercial Operations Demo</span>
+        <h2 class="section-title">Interactive Prescription &amp; Territory Routing Flow</h2>
+        <p class="section-sub">Select a doctor's prescription to see how our spatial engine attributes TRx/NRx volumes and matches the appropriate sales representative in real time.</p>
+      </div></td-reveal>
+      <td-reveal [delay]="80"><td-rx-debugger /></td-reveal>
+    </div></section>
+
+    <section id="faq" class="landing-section faq-section"><div class="section-container">
+      <td-reveal><div class="section-header-center"><span class="section-kicker">Inquiries &amp; Technical Details</span>
+        <h2 class="section-title">Frequently Asked Questions</h2>
+        <p class="section-sub">Everything you need to know about the architecture, optimization algorithms, and commercial data models.</p>
+      </div></td-reveal>
+      <div class="faq-container-wrap"><td-faq /></div>
+    </div></section>
+
+    <section class="cta-banner-section"><div class="section-container"><td-reveal><div class="cta-banner-card">
+      <div class="cta-content"><span class="cta-kicker">Interactive Evaluation</span><h2 class="cta-heading">Ready to Explore the Live Workspace?</h2>
+        <p class="cta-desc">Access the commercial territory dashboard, inspect interactive Leaflet doctor distributions, or test-drive one-click automated rebalancing with pre-configured accounts.</p></div>
+      <div class="cta-action-group"><a routerLink="/login" class="btn btn-brand btn-lg">Launch Demo Workspace &rarr;</a>
+        <a routerLink="/login" [queryParams]="{mode: 'signup'}" class="btn btn-outline btn-lg">Create New Account</a></div>
+    </div></td-reveal></div></section>
+  </main>
+  <footer class="footer explee-footer">
+    <div class="footer-top-grid"><div class="footer-brand-col"><td-logo [size]="24" />
+      <p class="footer-tagline">Intelligent pharma sales territory optimization and commercial analytics platform.</p>
+      <div class="footer-status-pill"><span class="status-dot status-dot-emerald"></span><span>All Systems Operational &bull; Live Telemetry</span></div></div>
+      <div class="footer-links-col"><h4>Platform</h4><ul><li><a href="#overview">Overview</a></li><li><a href="#how-it-works">How it works</a></li>
+        <li><a href="#why-it-different">Why it’s different</a></li><li><a href="#prescriptions">Doctors &amp; Prescriptions</a></li><li><a href="#field-force">Field Force</a></li></ul></div>
+      <div class="footer-links-col"><h4>Application</h4><ul><li><a routerLink="/login">Sign in</a></li><li><a routerLink="/login" [queryParams]="{mode: 'signup'}">Create Account</a></li>
+        <li><a routerLink="/dashboard">Dashboard</a></li><li><a routerLink="/map">Territory Map</a></li></ul></div>
+      <div class="footer-links-col"><h4>Developer</h4><ul><li><a [href]="owner.portfolio" target="_blank" rel="noreferrer" class="footer-portfolio-link">Portfolio</a></li></ul>
+        <div class="footer-social-icons-row" aria-label="Social media handles">
+          <a [href]="owner.github" target="_blank" rel="noreferrer" class="social-icon-btn" title="GitHub Profile" aria-label="GitHub Profile">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" /></svg>
+          </a>
+          <a [href]="owner.linkedin" target="_blank" rel="noreferrer" class="social-icon-btn" title="LinkedIn Profile" aria-label="LinkedIn Profile">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76a1.53 1.53 0 1 0 0-3.06 1.53 1.53 0 0 0 0 3.06m1.39 9.74v-8.37H5.07v8.37h2.78z" /></svg>
+          </a>
+          <a [href]="owner.x" target="_blank" rel="noreferrer" class="social-icon-btn" title="X / Twitter Profile" aria-label="X / Twitter Profile">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
+          </a>
+          <a [href]="'mailto:' + owner.email" class="social-icon-btn" title="Send Email" [attr.aria-label]="'Email ' + owner.name">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
+          </a>
+        </div>
+      </div>
+    </div><div class="footer-bottom-bar"><p>&copy; 2026–2027 TerraDecile AI. Designed &amp; Developed by {{ owner.name }}. All rights reserved.</p></div>
+  </footer>
+</div>

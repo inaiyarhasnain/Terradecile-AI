@@ -1,0 +1,75 @@
+<div *ngIf="loading" class="page-state" role="status" aria-live="polite">Loading import history...</div>
+<div *ngIf="!loading && error && !result" class="page-state">
+  <div class="alert alert-rose" role="alert">{{ error }}</div>
+  <button class="btn btn-primary" (click)="load()">Try again</button>
+</div>
+
+<div *ngIf="!loading" class="page jwt-page-shell">
+  <div class="page-title jwt-dashboard-head">
+    <div class="jwt-dash-titles">
+      <h1>Sales CSV Imports</h1>
+      <p class="muted">Upload demo sales data, validate every row, and keep a clear record of accepted and rejected entries.</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="/sample-sales-import.csv" download>Download sample CSV</a>
+  </div>
+
+  <section *ngIf="canImport" class="card jwt-table-card" aria-labelledby="upload-title">
+    <div class="card-header">
+      <div>
+        <h2 id="upload-title">Upload a sales file</h2>
+        <p class="muted">CSV only, up to 5 MB. Required columns: transaction_id, sales_date, zip_code, product_name, employee_code, new_rx, continue_rx.</p>
+      </div>
+    </div>
+    <div style="padding: 16px; display: flex; flex-wrap: wrap; align-items: end; gap: 14px">
+      <div class="field" style="flex: 1 1 320px; margin: 0">
+        <label for="sales-file">Sales CSV</label>
+        <input id="sales-file" class="jwt-input" type="file" accept=".csv,text/csv" (change)="selectFile($event)" />
+        <small *ngIf="selectedFile" class="muted">Selected: {{ selectedFile.name }}</small>
+      </div>
+      <button class="btn btn-primary" [disabled]="!selectedFile || uploading" (click)="upload()">
+        {{ uploading ? 'Validating and importing...' : 'Import CSV' }}
+      </button>
+    </div>
+  </section>
+
+  <section *ngIf="!canImport" class="card" style="margin-bottom: 16px">
+    <div class="alert alert-slate">Your role can view import history, but only an Admin or Manager can upload sales data.</div>
+  </section>
+
+  <section *ngIf="result" class="card" style="margin-top: 16px" aria-live="polite">
+    <div class="card-header">
+      <div>
+        <h2>Import result</h2>
+        <p class="muted">{{ result.importJob.fileName }} completed with {{ result.importJob.acceptedRows }} accepted and {{ result.importJob.rejectedRows }} rejected rows.</p>
+      </div>
+      <span class="badge" [class]="result.importJob.rejectedRows ? 'badge badge-amber' : 'badge badge-emerald'">
+        {{ result.importJob.rejectedRows ? 'Completed with issues' : 'Completed' }}
+      </span>
+    </div>
+    <div *ngIf="result.errors.length" class="table-wrap">
+      <table class="table">
+        <thead><tr><th>CSV row</th><th>Reason</th></tr></thead>
+        <tbody><tr *ngFor="let rowError of result.errors">
+          <td class="mono">{{ rowError.rowNumber }}</td><td>{{ rowError.message }}</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card jwt-table-card" style="margin-top: 16px" aria-labelledby="history-title">
+    <div class="card-header"><div><h2 id="history-title">Recent import history</h2>
+      <p class="muted">The 20 most recent import attempts are retained for the minor-project demo.</p></div></div>
+    <div class="table-wrap"><table class="table table-hover">
+      <thead><tr><th>File</th><th>Imported</th><th class="num">Rows</th><th class="num">Accepted</th><th class="num">Rejected</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let item of imports">
+          <td><strong>{{ item.fileName }}</strong></td><td>{{ localDate(item.createdAt) }}</td>
+          <td class="num mono">{{ item.totalRows }}</td><td class="num mono">{{ item.acceptedRows }}</td>
+          <td class="num mono">{{ item.rejectedRows }}</td>
+          <td><span class="badge" [class]="item.rejectedRows ? 'badge badge-amber' : 'badge badge-emerald'">{{ item.status }}</span></td>
+        </tr>
+        <tr *ngIf="!imports.length"><td colspan="6" class="empty">No CSV files have been imported yet.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</div>

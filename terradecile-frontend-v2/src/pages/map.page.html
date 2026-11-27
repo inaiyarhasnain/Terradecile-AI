@@ -1,0 +1,16 @@
+<div *ngIf="loading" class="page-state" role="status" aria-live="polite">Loading map...</div>
+<div *ngIf="!loading && error" class="page-state"><div class="alert alert-rose" role="alert">{{ error }}</div>
+  <button class="btn btn-primary" (click)="load()">Try again</button></div>
+<div *ngIf="!loading && !error" class="page jwt-page-shell">
+  <div class="page-title jwt-dashboard-head"><div class="jwt-dash-titles"><h1>Territory Map</h1>
+    <p class="muted">Real ZIP code boundaries, coloured by territory and shaded by number of targeted doctors. Select a ZIP to inspect it, and zoom in for full labels.</p></div></div>
+  <td-reveal [delay]="80"><section class="card map-card jwt-map-console">
+    <div class="map-legend jwt-map-legend">
+      <span *ngFor="let territory of territories; let i = index" class="legend-item jwt-legend-pill">
+        <span class="swatch" [style.background]="territoryColors[i % territoryColors.length]"></span>
+        <strong>{{ territory.terrName }}</strong><span class="muted">{{ number(territory.doctorCount) }} HCPs</span>
+      </span>
+    </div>
+    <div class="jwt-map-container"><td-territory-map [zips]="zips" [territories]="territories" /></div>
+  </section></td-reveal>
+</div>

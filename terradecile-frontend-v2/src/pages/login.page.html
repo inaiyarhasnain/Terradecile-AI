@@ -1,0 +1,47 @@
+<div class="auth-page jwt-auth-shell">
+  <td-theme-toggle className="auth-theme-toggle" />
+  <aside class="auth-brand jwt-auth-brand"><div class="jwt-brand-content">
+    <a routerLink="/" class="jwt-auth-logo-link"><td-logo [size]="36" /></a>
+    <h1 class="jwt-auth-title">Balance every territory. Grow every region.</h1>
+    <p class="jwt-auth-desc">TerraDecile AI measures field-force workload, finds geographic imbalance and rebalances sales territories so each representative covers a fair, compact patch.</p>
+    <div class="jwt-auth-feature-pills">
+      <div class="jwt-auth-pill"><span class="pill-dot dot-coral"></span><span>Prescription analytics by product, territory and rep</span></div>
+      <div class="jwt-auth-pill"><span class="pill-dot dot-purple"></span><span>Interactive territory map with doctor density by ZIP</span></div>
+      <div class="jwt-auth-pill"><span class="pill-dot dot-cyan"></span><span>One-click workload auto-balancing</span></div>
+    </div>
+  </div></aside>
+  <main class="auth-panel jwt-auth-panel"><div class="auth-card jwt-card-styled">
+    <div class="auth-card-top"><div class="auth-card-logo"><td-logo [size]="28" /></div><span class="jwt-panel-chip chip-cyan">ACCOUNT</span></div>
+    <div class="tabs jwt-auth-tabs" role="tablist">
+      <button role="tab" [attr.aria-selected]="mode === 'signin'" class="tab" [class.active]="mode === 'signin'" (click)="switchMode('signin')">Sign In</button>
+      <button role="tab" [attr.aria-selected]="mode === 'signup'" class="tab" [class.active]="mode === 'signup'" (click)="switchMode('signup')">Create Account</button>
+    </div>
+    <form (ngSubmit)="submit()" novalidate class="jwt-auth-form">
+      <div *ngIf="mode === 'signup'" class="field"><label for="fullName">Full Name</label>
+        <input id="fullName" name="fullName" [(ngModel)]="form.fullName" autocomplete="name" placeholder="Jane Doe" class="jwt-input" />
+        <span *ngIf="errors['fullName']" class="field-error">{{ errors['fullName'] }}</span></div>
+      <div class="field"><label for="email">Email address</label>
+        <input id="email" name="email" type="email" [(ngModel)]="form.email" autocomplete="email" placeholder="you@company.com" class="jwt-input" />
+        <span *ngIf="errors['email']" class="field-error">{{ errors['email'] }}</span></div>
+      <div class="field"><label for="password">Password</label>
+        <input id="password" name="password" type="password" [(ngModel)]="form.password"
+          [autocomplete]="mode === 'signin' ? 'current-password' : 'new-password'"
+          [placeholder]="mode === 'signup' ? 'At least 8 characters' : 'Enter password'" class="jwt-input" />
+        <span *ngIf="errors['password']" class="field-error">{{ errors['password'] }}</span></div>
+      <div *ngIf="serverError" class="alert alert-rose" role="alert">{{ serverError }}</div>
+      <button type="submit" class="btn btn-primary btn-block jwt-submit-btn" [disabled]="busy">
+        {{ busy ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Create account' }}</button>
+    </form>
+    <div class="demo-section jwt-demo-section"><div class="divider"><span>Quick demo access</span></div>
+      <div class="jwt-demo-accounts-grid">
+        <button *ngFor="let account of demoAccounts" class="jwt-demo-account-card" [disabled]="busy"
+          (click)="demoLogin(account)" type="button">
+          <div class="demo-acc-top"><span class="demo-acc-title">{{ account.title }}</span>
+            <span class="jwt-panel-chip" [class]="'jwt-panel-chip chip-' + account.tone">{{ account.roleTag }}</span></div>
+          <span class="demo-acc-email mono">{{ account.email }}</span><span class="demo-acc-note">{{ account.note }}</span>
+        </button>
+      </div>
+    </div>
+    <div class="jwt-auth-footer-links"><a routerLink="/" class="back-link">Back to website</a></div>
+  </div></main>
+</div>

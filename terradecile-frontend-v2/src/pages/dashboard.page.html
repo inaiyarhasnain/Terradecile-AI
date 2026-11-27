@@ -1,0 +1,38 @@
+<div *ngIf="loading" class="page-state" role="status" aria-live="polite">Loading dashboard...</div>
+<div *ngIf="!loading && error" class="page-state"><div class="alert alert-rose">{{ error }}</div>
+  <button class="btn btn-primary" (click)="load()">Try again</button></div>
+<div *ngIf="!loading && !error && summary as data" class="page jwt-page-shell">
+  <div class="page-title jwt-dashboard-head"><div class="jwt-dash-titles"><h1>Commercial Overview</h1>
+    <p class="muted">Prescription performance and field-force workload across the New York and New Jersey metro area.</p></div>
+    <div class="jwt-dash-quick-actions"><span class="badge" [class]="'badge badge-' + tone">{{ data.imbalanceLabel }} Imbalance</span></div>
+  </div>
+  <div class="kpi-grid jwt-kpi-grid">
+    <div class="card kpi-card accent-sky"><span class="kpi-label">Total Prescriptions (TRx)</span>
+      <span class="kpi-value"><td-count-up [value]="data.totalTrx" /></span><div class="kpi-footer">
+        <span class="badge" [class]="data.trxTrendPct >= 0 ? 'badge badge-emerald' : 'badge badge-rose'">{{ signedPercent(data.trxTrendPct) }} week on week</span></div></div>
+    <div class="card kpi-card accent-emerald"><span class="kpi-label">New Prescriptions (NRx)</span>
+      <span class="kpi-value"><td-count-up [value]="data.totalNrx" /></span><div class="kpi-footer"><span class="muted">{{ percent(data.nrxSharePct) }} of TRx</span></div></div>
+    <div class="card kpi-card accent-amber"><span class="kpi-label">Targeted Doctors (HCPs)</span>
+      <span class="kpi-value"><td-count-up [value]="data.targetedHcps" /></span><div class="kpi-footer"><span class="muted">{{ data.territoryCount }} territories</span></div></div>
+    <div class="card kpi-card" [class]="'card kpi-card accent-' + tone"><span class="kpi-label">Workload Imbalance</span>
+      <span class="kpi-value"><td-count-up [value]="data.imbalancePct" [format]="percent" /></span><div class="kpi-footer">
+        <span class="badge" [class]="'badge badge-' + tone">{{ data.imbalanceLabel }}</span>
+        <span class="muted">Target: {{ data.idealPerTerritory | number:'1.0-0' }} HCPs</span></div></div>
+  </div>
+  <td-reveal [delay]="80"><div class="jwt-dashboard-section">
+    <td-workload-card [territories]="territories" [idealPerTerritory]="data.idealPerTerritory">
+      <div actions class="dashboard-action-btns" *ngIf="editable">
+        <button class="btn btn-ghost btn-sm" [disabled]="working" (click)="confirmRestore()">Restore original</button>
+        <button class="btn btn-primary btn-sm" [disabled]="working" (click)="confirmAutoBalance()">{{ working ? 'Balancing...' : 'Auto-Balance Workloads' }}</button>
+      </div>
+      <span actions class="badge badge-slate" *ngIf="!editable">View only</span>
+      <div notice>
+        <div *ngIf="!editable" class="alert alert-slate">Your role has read-only access. Only a Commercial Director or Regional Manager can rebalance territories.</div>
+        <div *ngIf="message" class="alert" [class]="'alert alert-' + message.tone" role="status">{{ message.text }}</div>
+      </div>
+    </td-workload-card>
+  </div></td-reveal>
+  <td-reveal *ngIf="weekly as weeklyData" [delay]="120"><div class="jwt-dashboard-section" style="margin-top: 24px">
+    <td-weekly-products [data]="weeklyData" />
+  </div></td-reveal>
+</div>
