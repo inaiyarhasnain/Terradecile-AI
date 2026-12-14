@@ -1,0 +1,7 @@
+data/
+target/
+web/node_modules/
+.env*
+*.jar
+*.log
+.idea/
