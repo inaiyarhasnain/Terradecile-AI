@@ -13,7 +13,10 @@ class Access {
 
   final JdbcTemplate db;
 
-  Access(JdbcTemplate db) {
+  private final boolean distributed;
+
+  Access(JdbcTemplate db, org.springframework.core.env.Environment env) {
+    distributed = env.matchesProfiles("cluster");
     this.db = db;
   }
 
@@ -75,6 +78,22 @@ class Access {
     Identity u = who(p);
     if (!u.active()) throw new ResponseStatusException(PAYMENT_REQUIRED);
     return u;
+  }
+
+  void emit(String org, String kind) {
+    String id = java.util.UUID.randomUUID().toString();
+    if (distributed) db.update(
+      "insert into event_outbox(id,org,kind) values(?,?,?)",
+      id,
+      org,
+      kind
+    );
+    else db.update(
+      "insert into notifications(id,org,kind) values(?,?,?)",
+      id,
+      org,
+      kind
+    );
   }
 
   void log(Identity u, String detail) {

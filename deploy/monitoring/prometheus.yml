@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: terradecile
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [auth:3000, users:3000, territory:3000, doctor:3000, sales:3000, payment:3000, ai:3000, notifications:3000]

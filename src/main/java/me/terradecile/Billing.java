@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
+@org.springframework.context.annotation.Profile("!cluster | payment")
 @RestController
 @RequestMapping("/api")
 class Billing {
@@ -243,5 +244,6 @@ class Billing {
       subscription,
       org
     );
+    access.emit(org, "subscription.updated");
   }
 }

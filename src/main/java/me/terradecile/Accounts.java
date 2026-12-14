@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+@org.springframework.context.annotation.Profile("!cluster | auth")
 @RestController
 @RequestMapping("/api")
 class Accounts {
@@ -26,13 +27,16 @@ class Accounts {
   final JdbcTemplate db;
   final Access access;
   final BCryptPasswordEncoder encoder;
-  final Billing billing;
+  final boolean billing;
 
   Accounts(
     JdbcTemplate db,
     Access access,
     BCryptPasswordEncoder encoder,
-    Billing billing,
+    org.springframework.beans.factory.ObjectProvider<Billing> billing,
+    @org.springframework.beans.factory.annotation.Value(
+      "${BILLING_ENABLED:false}"
+    ) boolean externalBilling,
     Verification verification,
     SignIn sign,
     Contact contact,
@@ -47,7 +51,10 @@ class Accounts {
     this.db = db;
     this.access = access;
     this.encoder = encoder;
-    this.billing = billing;
+    this.billing =
+      billing.getIfAvailable() == null
+        ? externalBilling
+        : billing.getObject().ready();
   }
 
   @GetMapping("/session")
@@ -82,7 +89,7 @@ class Accounts {
     );
     result.put("verification", verify.mail != null);
     result.put("token", token.getToken());
-    result.put("billing", billing.ready());
+    result.put("billing", billing);
     if (p != null) {
       Access.Identity u;
       try {
@@ -250,6 +257,7 @@ class Accounts {
       s.phone != null && contact.sms != null,
       email
     );
+    access.emit(org, "user.registered");
     if (s.social) {
       db.update(
         "insert into providers values(?,?,?)",
@@ -280,160 +288,4 @@ class Accounts {
   @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
   @ResponseStatus(CONFLICT)
   void conflict() {}
-
-  record Invitation(
-    @NotBlank @Email @Size(max = 100) String email,
-    @NotNull @Pattern(regexp = "REP|DOCTOR|MANAGER") String role,
-    @Size(max = 20) String scope
-  ) {}
-
-  @PostMapping("/team/invite")
-  @Transactional
-  Map<String, String> invite(@RequestBody @Valid Invitation i, Principal p) {
-    var u = access.active(p);
-    String email = i.email.toLowerCase(Locale.ROOT);
-    if (
-      seats(u.org()) >= u.seats() ||
-      db.queryForObject(
-        "select count(*) from members where email=?",
-        Integer.class,
-        email
-      ) > 0
-    ) throw new ResponseStatusException(CONFLICT);
-    if (
-      i.role.equals("REP") &&
-      db.queryForObject(
-        "select count(*) from areas where org=? and id=?",
-        Integer.class,
-        u.org(),
-        i.scope
-      ) != 1
-    ) throw new ResponseStatusException(BAD_REQUEST);
-    if (
-      i.role.equals("DOCTOR") &&
-      db.queryForObject(
-        "select count(*) from accounts where org=? and cast(id as varchar)=? and kind='HCP'",
-        Integer.class,
-        u.org(),
-        i.scope
-      ) != 1
-    ) throw new ResponseStatusException(BAD_REQUEST);
-    String code = UUID.randomUUID().toString();
-    db.update(
-      "delete from invitations where (org=? or expires<?) and email=?",
-      u.org(),
-      now(),
-      email
-    );
-    db.update(
-      "insert into invitations values(?,?,?,?,?,?)",
-      Verification.digest(code),
-      u.org(),
-      email,
-      i.role,
-      i.role.equals("MANAGER") ? null : i.scope,
-      now() + 172800
-    );
-    access.log(u, "Invited " + email + " as " + i.role);
-    return Map.of("code", code);
-  }
-
-  @GetMapping("/team/assignments")
-  Object assignments(Principal p, @RequestParam String role) {
-    String org = access.active(p).org();
-    return switch (role) {
-      case "REP" -> db.queryForList(
-        "select id,name from areas where org=? order by name",
-        org
-      );
-      case "DOCTOR" -> db.queryForList(
-        "select id,name from accounts where org=? and kind='HCP' order by name,id",
-        org
-      );
-      default -> throw new ResponseStatusException(BAD_REQUEST);
-    };
-  }
-
-  @GetMapping("/team/list")
-  Object list(Principal p) {
-    return db.queryForList(
-      "select email,display_name,access_role,scope_id,enabled from members where org=? order by email",
-      access.active(p).org()
-    );
-  }
-
-  record Revoke(@NotBlank @Email String email) {}
-
-  @PostMapping("/team/revoke")
-  @Transactional
-  void revoke(@Valid @RequestBody Revoke r, Principal p) {
-    var u = access.active(p);
-    if (
-      db.update(
-        "update members set enabled=false where org=? and email=? and access_role<>'ADMIN'",
-        u.org(),
-        r.email
-      ) != 1
-    ) throw new ResponseStatusException(NOT_FOUND);
-    access.log(u, "Disabled " + r.email);
-  }
-
-  @GetMapping("/field/visits")
-  Object field(Principal p) {
-    var u = access.active(p);
-    return db.queryForList(
-      "select a.id,a.name,a.kind,a.zip,a.planned,a.response,t.name as territory,t.brand from accounts a join areas t on a.org=t.org and (a.direct=t.id or (a.direct is null and a.zip=t.zip)) where a.org=? and t.id=? order by a.planned desc,a.name",
-      u.org(),
-      u.scope()
-    );
-  }
-
-  record Visit(@Min(1) int id, boolean planned) {}
-
-  @PostMapping("/field/visits")
-  @Transactional
-  void plan(@Valid @RequestBody Visit v, Principal p) {
-    var u = access.active(p);
-    if (
-      db.update(
-        "update accounts set planned=?,response='PENDING' where org=? and id=? and (direct=? or (direct is null and zip=(select zip from areas where org=? and id=?)))",
-        v.planned,
-        u.org(),
-        v.id,
-        u.scope(),
-        u.org(),
-        u.scope()
-      ) != 1
-    ) throw new ResponseStatusException(NOT_FOUND);
-    access.log(u, (v.planned ? "Requested" : "Closed") + " visit #" + v.id);
-  }
-
-  @GetMapping("/doctor/visits")
-  Object doctor(Principal p) {
-    var u = access.active(p);
-    return db.queryForList(
-      "select a.name,a.planned,a.response,t.name as territory,t.rep,t.brand from accounts a left join areas t on a.org=t.org and (a.direct=t.id or (a.direct is null and a.zip=t.zip)) where a.org=? and a.id=?",
-      u.org(),
-      Integer.parseInt(u.scope())
-    );
-  }
-
-  record Reply(
-    @NotNull @Pattern(regexp = "ACCEPTED|DECLINED") String response
-  ) {}
-
-  @PostMapping("/doctor/visits")
-  @Transactional
-  void respond(@Valid @RequestBody Reply reply, Principal p) {
-    var u = access.active(p);
-    if (
-      db.update(
-        "update accounts set response=? where org=? and id=? and planned=true",
-        reply.response,
-        u.org(),
-        Integer.parseInt(u.scope())
-      ) != 1
-    ) throw new ResponseStatusException(CONFLICT);
-    access.log(u, "Visit #" + u.scope() + " " + reply.response);
-  }
 }

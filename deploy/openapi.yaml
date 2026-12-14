@@ -1,0 +1,628 @@
+openapi: 3.0.3
+info:
+  title: TerraDecile gateway
+  version: 1.0.0
+  description: Session cookies are issued by /session. For writes send the latest
+    token from that endpoint in X-CSRF-TOKEN. Fetch it again after a change of identity.
+    Provider redirects use /oauth2/authorization/{provider}.
+servers:
+- url: http://localhost:8080/api
+components:
+  securitySchemes:
+    cookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-TOKEN
+paths:
+  /session:
+    get:
+      tags:
+      - Auth
+      summary: Read identity, capabilities and CSRF token
+      security: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+  /register:
+    post:
+      tags:
+      - Auth
+      summary: Start trial or join by invitation
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+                  format: password
+                designation:
+                  type: string
+                  enum:
+                  - ADMIN
+                  - REP
+                  - DOCTOR
+                  - MANAGER
+                organization:
+                  type: string
+                jobTitle:
+                  type: string
+                code:
+                  type: string
+                verification:
+                  type: string
+                phone:
+                  type: string
+                smsCode:
+                  type: string
+                social:
+                  type: boolean
+              required:
+              - name
+              - email
+              - password
+      parameters:
+      - name: start
+        required: false
+        schema:
+          type: boolean
+        in: query
+  /login:
+    post:
+      tags:
+      - Auth
+      summary: Sign in using email or phone
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '204':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+                  format: password
+                designation:
+                  type: string
+                  enum:
+                  - ADMIN
+                  - REP
+                  - DOCTOR
+                  - MANAGER
+              required:
+              - username
+              - password
+  /logout:
+    post:
+      tags:
+      - Auth
+      summary: End session
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '204':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+  /connect:
+    post:
+      tags:
+      - Auth
+      summary: Link verified provider
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+  /code:
+    post:
+      tags:
+      - Auth
+      summary: Request email verification
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                purpose:
+                  type: string
+              required:
+              - email
+              - purpose
+  /sms:
+    post:
+      tags:
+      - Auth
+      summary: Request phone verification
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+              required:
+              - phone
+  /reset:
+    post:
+      tags:
+      - Auth
+      summary: Reset password
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+                  format: password
+                verification:
+                  type: string
+              required:
+              - email
+              - password
+              - verification
+  /feedback:
+    post:
+      tags:
+      - Auth
+      summary: Submit site feedback
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '201':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category:
+                  type: string
+                score:
+                  type: integer
+                message:
+                  type: string
+                email:
+                  type: string
+              required:
+              - category
+              - score
+              - message
+  /team/list:
+    get:
+      tags:
+      - Users
+      summary: List members
+      security:
+      - cookie: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+  /team/assignments:
+    get:
+      tags:
+      - Users
+      summary: Find assignments for a REP or DOCTOR
+      security:
+      - cookie: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      parameters:
+      - name: role
+        required: true
+        schema:
+          type: string
+        in: query
+  /team/invite:
+    post:
+      tags:
+      - Users
+      summary: Create a scoped invitation
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                role:
+                  type: string
+                  enum:
+                  - REP
+                  - DOCTOR
+                  - MANAGER
+                scope:
+                  type: string
+              required:
+              - email
+              - role
+  /team/revoke:
+    post:
+      tags:
+      - Users
+      summary: Disable a member
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+              required:
+              - email
+  /workspace:
+    get:
+      tags:
+      - Territory
+      summary: Read alignment, customers, history and capabilities. Read /sales separately
+        in cluster mode.
+      security:
+      - cookie: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      parameters:
+      - name: split
+        required: false
+        schema:
+          type: boolean
+        in: query
+  /territories/{id}:
+    put:
+      tags:
+      - Territory
+      summary: Update alignment
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rep:
+                  type: string
+                brand:
+                  type: string
+                zip:
+                  type: string
+                revision:
+                  type: integer
+              required:
+              - rep
+              - brand
+              - zip
+              - revision
+      parameters:
+      - name: id
+        required: true
+        schema:
+          type: string
+        in: path
+  /customers/{id}:
+    put:
+      tags:
+      - Territory
+      summary: Override assignment or revert to ZIP
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                direct:
+                  type: string
+      parameters:
+      - name: id
+        required: true
+        schema:
+          type: string
+        in: path
+  /calls:
+    post:
+      tags:
+      - Territory
+      summary: Update priority call list
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: integer
+                planned:
+                  type: boolean
+              required:
+              - ids
+              - planned
+  /sales:
+    get:
+      tags:
+      - Sales
+      summary: Monthly sales and prescription measures by territory
+      security:
+      - cookie: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+  /doctor/visits:
+    get:
+      tags:
+      - Doctor
+      summary: Read assigned visits
+      security:
+      - cookie: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+    post:
+      tags:
+      - Doctor
+      summary: Respond to or schedule a visit
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                response:
+                  type: string
+              required:
+              - response
+  /field/visits:
+    get:
+      tags:
+      - Doctor
+      summary: Read assigned visits
+      security:
+      - cookie: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+    post:
+      tags:
+      - Doctor
+      summary: Respond to or schedule a visit
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                planned:
+                  type: boolean
+              required:
+              - id
+              - planned
+  /assistant:
+    post:
+      tags:
+      - AI
+      summary: Classify a commercial request
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+              required:
+              - message
+  /billing/checkout:
+    post:
+      tags:
+      - Payments
+      summary: Open Stripe checkout or billing portal
+      security:
+      - cookie: []
+        csrf: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plan:
+                  type: string
+              required:
+              - plan
+  /stripe/webhook:
+    post:
+      tags:
+      - Payments
+      summary: Stripe event with signature and unmodified JSON payload
+      security: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error
+      parameters:
+      - name: Stripe-Signature
+        required: true
+        schema:
+          type: string
+        in: header
+  /notifications:
+    get:
+      tags:
+      - Notifications
+      summary: Latest 30 workspace events for managers and administrators
+      security:
+      - cookie: []
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Invalid input, unauthorized request or service error

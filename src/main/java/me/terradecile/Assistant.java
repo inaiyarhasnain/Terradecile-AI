@@ -7,6 +7,7 @@ import org.springframework.ai.openai.api.OpenAiApi;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
+@org.springframework.context.annotation.Profile("!cluster | ai")
 @Service
 class Assistant {
 

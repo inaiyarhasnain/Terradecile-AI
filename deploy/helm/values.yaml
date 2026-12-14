@@ -1,0 +1,26 @@
+image:
+  repository: ghcr.io/inaiyarhasnain/terradecile-ai
+  tag: "1.0.0"
+imagePullSecrets: []
+replicas: 2
+sharedSecret: td-infrastructure
+services:
+  auth: td-auth
+  users: ""
+  territory: ""
+  doctor: ""
+  sales: ""
+  payment: td-payment
+  ai: td-ai
+  notifications: td-events
+billingEnabled: false
+aiEnabled: false
+gatewayImage: nginx:1.28-alpine
+resources:
+  requests: {cpu: 150m, memory: 320Mi}
+  limits: {cpu: "1", memory: 640Mi}
+ingress:
+  enabled: false
+  className: nginx
+  host: ""
+  tlsSecret: ""

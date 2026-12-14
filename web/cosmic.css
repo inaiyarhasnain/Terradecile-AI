@@ -584,3 +584,17 @@
     display: none;
   }
 }
+.eventFeed h3 {
+  margin: 24px 0 10px;
+  font-size: 16px;
+}
+.eventFeed div {
+  border-top: 1px solid var(--rule);
+  padding: 13px 0;
+  line-height: 1.5;
+}
+.eventFeed small {
+  display: block;
+  color: var(--copy);
+  margin-top: 3px;
+}

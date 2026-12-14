@@ -37,7 +37,7 @@ class SignIn {
     String email,
     String name,
     long expires
-  ) {}
+  ) implements java.io.Serializable {}
 
   void startNewAccount(
     String email,

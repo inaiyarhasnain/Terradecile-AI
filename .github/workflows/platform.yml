@@ -1,0 +1,90 @@
+name: TerraDecile platform
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publish this tested build and deploy to the protected staging environment
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      TD_IMAGE: terradecile:ci
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21', cache: maven}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm, cache-dependency-path: web/package-lock.json}
+      - uses: azure/setup-helm@v4
+        with: {version: v3.18.6}
+      - name: Build UI and test Spring services
+        run: |
+          (cd web && npm ci && npm test && npm run build)
+          mvn -B verify
+          helm lint deploy/helm
+          helm template td deploy/helm > "$RUNNER_TEMP/rendered.yaml"
+      - name: Build runtime image
+        run: docker build -f deploy/runtime.Dockerfile -t "$TD_IMAGE" target
+      - name: Exercise the gateway and all services
+        run: |
+          export DB_PASSWORD=$(openssl rand -hex 24)
+          export REDIS_PASSWORD=$(openssl rand -hex 24)
+          export COMPOSE_FILE=compose.services.yaml
+          trap 'docker compose down -v' EXIT
+          docker compose config -q
+          docker compose up -d --wait --wait-timeout 420
+          python3 scripts/smoke.py
+          python3 scripts/broker_recovery.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-jar
+          path: target/terradecile-1.0.0.jar
+          retention-days: 7
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    needs: verify
+    environment: staging
+    concurrency: terradecile-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: tested-jar, path: target}
+      - uses: azure/setup-helm@v4
+        with: {version: v3.18.6}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish versioned image and roll out
+        env:
+          CLUSTER_CONFIG: ${{ secrets.STAGING_KUBECONFIG_BASE64 }}
+          HELM_VALUES: ${{ secrets.STAGING_VALUES_YAML }}
+        run: |
+          set -eu
+          test -n "$CLUSTER_CONFIG"
+          test -n "$HELM_VALUES"
+          umask 077
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          printf '%s' "$CLUSTER_CONFIG" | base64 --decode > "$KUBECONFIG"
+          printf '%s' "$HELM_VALUES" > "$RUNNER_TEMP/values.yaml"
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build -f deploy/runtime.Dockerfile -t "$repo:$GITHUB_SHA" target
+          docker push "$repo:$GITHUB_SHA"
+          helm upgrade --install td deploy/helm --namespace terradecile-staging --atomic --wait --timeout 12m \
+            -f "$RUNNER_TEMP/values.yaml" --set-string image.repository="$repo" --set-string image.tag="$GITHUB_SHA"

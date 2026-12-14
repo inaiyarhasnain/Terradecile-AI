@@ -1,5 +1,7 @@
 # TerraDecile deployment guide
 
+For the distributed service deployment, see [MICROSERVICES.md](MICROSERVICES.md). The Compose instructions below apply to the standalone image.
+
 ## Staging
 
 1. Use a private staging host with a valid TLS certificate. Put a reverse proxy in front of 127.0.0.1:3000. Redirect HTTP to HTTPS, limit request body size, apply distributed IP and identity rate limits, and sanitize forwarded headers at the trusted proxy. Use a single app instance until shared sessions are configured.

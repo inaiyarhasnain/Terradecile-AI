@@ -1,0 +1,139 @@
+name: terradecile
+x-service: &service
+  image: ${TD_IMAGE:-terradecile:local}
+  restart: unless-stopped
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/actuator/health/readiness"]
+    interval: 10s
+    timeout: 5s
+    retries: 30
+    start_period: 80s
+  mem_limit: 420m
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+x-env: &env
+  DB_URL: jdbc:postgresql://db:5432/terra
+  DB_USER: terra
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+  REDIS_HOST: redis
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+  BIND_ADDRESS: 0.0.0.0
+  JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx175m -Xss512k"
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: terra
+      POSTGRES_DB: terra
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U terra -d terra"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: ["sh","-c",'exec redis-server --appendonly yes --requirepass "$$REDISCLI_AUTH"']
+    volumes: ["sessions:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms192m -Xmx256m -XX:ActiveProcessorCount=2"
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_LOG_RETENTION_HOURS: 72
+    volumes: ["events:/var/lib/kafka/data"]
+  auth:
+    <<: *service
+    environment:
+      <<: *env
+      TD_SERVICE: auth
+      SPRING_PROFILES_ACTIVE: cluster,auth
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
+  users:
+    <<: *service
+    environment:
+      <<: *env
+      TD_SERVICE: users
+      SPRING_PROFILES_ACTIVE: cluster,users
+  territory:
+    <<: *service
+    environment:
+      <<: *env
+      TD_SERVICE: territory
+      SPRING_PROFILES_ACTIVE: cluster,territory
+      AI_ENABLED: ${AI_ENABLED:-false}
+  doctor:
+    <<: *service
+    environment:
+      <<: *env
+      TD_SERVICE: doctor
+      SPRING_PROFILES_ACTIVE: cluster,doctor
+  sales:
+    <<: *service
+    environment:
+      <<: *env
+      TD_SERVICE: sales
+      SPRING_PROFILES_ACTIVE: cluster,sales
+  ai:
+    <<: *service
+    environment:
+      <<: *env
+      TD_SERVICE: ai
+      SPRING_PROFILES_ACTIVE: cluster,ai
+      TERRA_AI_KEY: ${TERRA_AI_KEY:-}
+  payment:
+    <<: *service
+    environment:
+      <<: *env
+      TD_SERVICE: payment
+      SPRING_PROFILES_ACTIVE: cluster,payment
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_STARTER_PRICE: ${STRIPE_STARTER_PRICE:-}
+      STRIPE_PRO_PRICE: ${STRIPE_PRO_PRICE:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+  notifications:
+    <<: *service
+    environment:
+      <<: *env
+      TD_SERVICE: notifications
+      SPRING_PROFILES_ACTIVE: cluster,notifications
+  gateway:
+    image: nginx:1.28-alpine
+    depends_on: [auth, users, territory, doctor, sales, ai, payment, notifications]
+    volumes: ["./deploy/helm/gateway.conf:/etc/nginx/nginx.conf:ro"]
+    ports: ["127.0.0.1:${TD_PORT:-8080}:8080"]
+    restart: unless-stopped
+volumes:
+  postgres:
+  sessions:
+  events:

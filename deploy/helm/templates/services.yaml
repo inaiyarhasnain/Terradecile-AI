@@ -1,0 +1,72 @@
+{{- range $name, $secret := .Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {app: td-{{ $name }}}
+spec:
+  selector: {app: td-{{ $name }}}
+  ports:
+    - {name: http, port: 3000, targetPort: 3000}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: td-{{ $name }}
+spec:
+  replicas: {{ $.Values.replicas }}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: td-{{ $name }}}
+  template:
+    metadata:
+      labels: {app: td-{{ $name }}, tier: td-internal}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "3000", prometheus.io/path: "/actuator/prometheus"}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets: {{ $.Values.imagePullSecrets | toJson }}
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: service
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          ports: [{containerPort: 3000}]
+          envFrom:
+            - secretRef: {name: {{ $.Values.sharedSecret }}}
+            {{- if $secret }}
+            - secretRef: {name: {{ $secret }}}
+            {{- end }}
+          env:
+            - {name: SPRING_PROFILES_ACTIVE, value: "prod,cluster,{{ $name }}"}
+            - {name: TD_SERVICE, value: "{{ $name }}"}
+            - {name: BIND_ADDRESS, value: "0.0.0.0"}
+            - {name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=45 -XX:ActiveProcessorCount=2"}
+            - {name: BILLING_ENABLED, value: "{{ $.Values.billingEnabled }}"}
+            - {name: AI_ENABLED, value: "{{ $.Values.aiEnabled }}"}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources: {{ $.Values.resources | toJson }}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: 3000}
+            failureThreshold: 60
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 3000}
+            timeoutSeconds: 4
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 3000}
+            timeoutSeconds: 4
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 128Mi}
+{{- end }}

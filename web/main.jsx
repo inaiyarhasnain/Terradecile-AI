@@ -75,11 +75,67 @@ import { Theme } from "./Theme";
 import "./market.css";
 import "./experience.css";
 import "./cosmic.css";
+async function getWorkspace() {
+  const [base, sales] = await Promise.all([
+    request("workspace?split=true"),
+    request("sales"),
+  ]);
+  return { ...base, sales };
+}
+const events = {
+  "user.registered": "A member joined the workspace",
+  "calls.updated": "Call plan updated",
+  "doctor.visit.requested": "A representative requested a visit",
+  "doctor.visit.closed": "Visit request closed",
+  "doctor.visit.responded": "A doctor responded to a visit",
+  "account.aligned": "Account alignment changed",
+  "territory.assigned": "Territory assignment updated",
+  "subscription.updated": "Subscription status updated",
+};
+function EventFeed() {
+  const [items, set] = useState(null);
+  useEffect(() => {
+    let active = true;
+    const refresh = () =>
+      request("notifications")
+        .then((data) => {
+          if (active) set(data);
+        })
+        .catch(() => {
+          if (active) set(false);
+        });
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+  return (
+    <section className="eventFeed">
+      <h3>Workspace updates</h3>
+      {items === false ? (
+        <p>Updates unavailable. Retrying shortly.</p>
+      ) : !items ? (
+        <p>Loading updates…</p>
+      ) : items.length === 0 ? (
+        <p>No recent events.</p>
+      ) : (
+        items.map((item) => (
+          <div key={item.id}>
+            {events[item.kind] || "Workspace changed"}
+            <small>{new Date(item.created_at).toLocaleString()}</small>
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
 function App({ user }) {
   const [data, load] = useState(),
     [error, fail] = useState("");
   useEffect(() => {
-    request("workspace")
+    getWorkspace()
       .then(load)
       .catch((e) => fail(e.message));
   }, []);
@@ -171,7 +227,7 @@ function Dashboard({ data, load, user }) {
     E("");
     try {
       await request(path, body, data.token, method);
-      load(await request("workspace"));
+      load(await getWorkspace());
       M("");
       T("Changes saved to the activity log");
     } catch (e) {
@@ -896,6 +952,7 @@ function Dashboard({ data, load, user }) {
                   {accounts.filter((c) => c.planned).length} planned calls{" "}
                   <ChevronRight />
                 </button>
+                <EventFeed />
               </>
             )}
             {modal === "Territory map" && map}

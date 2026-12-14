@@ -17,7 +17,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-@SpringBootApplication
+@SpringBootApplication(
+  exclude = org.springframework.boot.autoconfigure.session.SessionAutoConfiguration.class
+)
 public class TerraDecile {
 
   public static void main(String[] args) {
@@ -97,7 +99,10 @@ public class TerraDecile {
   }
 
   @Bean
-  SecurityFilterChain security(HttpSecurity http, SignIn sign) throws Exception {
+  SecurityFilterChain security(
+    HttpSecurity http,
+    SignIn sign
+  ) throws Exception {
     if (!sign.providers.isEmpty()) {
       http.oauth2Login(o ->
         o
@@ -137,7 +142,11 @@ public class TerraDecile {
           .hasRole("REP")
           .requestMatchers("/api/**")
           .hasAnyRole("ADMIN", "MANAGER")
-          .requestMatchers("/actuator/health")
+          .requestMatchers(
+            "/actuator/health",
+            "/actuator/health/**",
+            "/actuator/prometheus"
+          )
           .permitAll()
           .requestMatchers("/actuator/**")
           .denyAll()

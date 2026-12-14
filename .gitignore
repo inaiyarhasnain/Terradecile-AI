@@ -5,3 +5,5 @@ web/node_modules/
 *.jar
 *.log
 .idea/
+__pycache__/
+*.pyc

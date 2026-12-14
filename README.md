@@ -2,7 +2,11 @@
 
 Pharma field operations workspace by [Naiyar Hasnain](https://inaiyarhasnain.me).
 
-## Run the bundled app on Windows
+## Run the microservices edition
+
+Start Docker Desktop and run **Start-Microservices.cmd** from the extracted package. Open http://localhost:8080. The eight services share sessions through Redis and deliver workspace notifications through Kafka. See [the service guide](MICROSERVICES.md) for Docker Compose, Helm, CI/CD, API documentation and monitoring. The source checkout requires the build steps below first.
+
+## Run the standalone app on Windows
 
 1. Unzip the archive into E:\ to create E:\TerraDecile. Any writable folder works.
 2. Install a Java 21 runtime if needed. Verify with `java -version`.

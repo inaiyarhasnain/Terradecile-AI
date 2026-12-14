@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: td-gateway}
+data:
+  nginx.conf: |
+{{ .Files.Get "gateway.conf" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: td-gateway}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels: {app: td-gateway}
+  template:
+    metadata:
+      labels: {app: td-gateway}
+      annotations:
+        configChecksum: {{ .Files.Get "gateway.conf" | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: gateway
+          image: {{ .Values.gatewayImage }}
+          command: ["nginx","-g","daemon off;"]
+          ports: [{containerPort: 8080}]
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8080}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/nginx/nginx.conf, subPath: nginx.conf}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap: {name: td-gateway}
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: td-gateway}
+spec:
+  selector: {app: td-gateway}
+  ports: [{name: http, port: 80, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: td-private-apis}
+spec:
+  podSelector:
+    matchLabels: {tier: td-internal}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: td-gateway}
+        - podSelector:
+            matchLabels: {app: td-prometheus}
+      ports: [{port: 3000, protocol: TCP}]
+{{- if .Values.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: td-gateway}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  tls:
+    - hosts: [{{ required "Set ingress.host" .Values.ingress.host | quote }}]
+      secretName: {{ required "Set ingress.tlsSecret" .Values.ingress.tlsSecret }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: td-gateway
+                port: {number: 80}
+{{- end }}

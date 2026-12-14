@@ -194,12 +194,20 @@ class RolesTest {
     manager.send("/billing/checkout", Map.of("plan", "PRO"), 403);
     admin.send("/billing/checkout", Map.of("plan", "PRO"), 503);
     manager.send("/team/revoke", Map.of("email", doctor.email), 403);
+    assertEquals(1200, manager.read("/sales").size());
+    assertEquals(0, manager.read("/workspace?split=true").get("sales").size());
     assertEquals(12, rep.read("/field/visits").size());
     assertEquals(1, doctor.read("/doctor/visits").size());
     for (var b : List.of(doctor, rep))
       web
         .perform(get("/api/workspace").session(b.session))
         .andExpect(status().isForbidden());
+    for (var b : List.of(doctor, rep)) {
+      for (String route : List.of("notifications", "sales"))
+        web
+          .perform(get("/api/" + route).session(b.session))
+          .andExpect(status().isForbidden());
+    }
     rep.send("/field/visits", Map.of("id", 30, "planned", true), 404);
     rep.send("/field/visits", Map.of("id", 2, "planned", true), 200);
     doctor.send("/doctor/visits", Map.of("response", "ACCEPTED"), 200);
@@ -220,6 +228,13 @@ class RolesTest {
         .get("customers")
         .findValuesAsText("response")
         .contains("ACCEPTED")
+    );
+    assertEquals(1, other.read("/notifications").size());
+    assertTrue(
+      manager
+        .read("/notifications")
+        .findValuesAsText("kind")
+        .contains("doctor.visit.responded")
     );
     assertEquals(0, other.read("/workspace").get("history").size());
     admin.send("/team/revoke", Map.of("email", doctor.email), 200);

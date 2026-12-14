@@ -12,36 +12,39 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+@org.springframework.context.annotation.Profile("!cluster | territory")
 @RestController
 @RequestMapping("/api")
 class Workspace {
 
   private final JdbcTemplate db;
-  private final Assistant assistant;
+  private final boolean ai, distributed;
 
   final Access access;
 
-  Workspace(JdbcTemplate db, Assistant assistant, Access access) {
+  Workspace(
+    JdbcTemplate db,
+    org.springframework.core.env.Environment env,
+    Access access
+  ) {
     this.access = access;
     this.db = db;
-    this.assistant = assistant;
+    this.distributed = env.matchesProfiles("cluster");
+    this.ai = distributed
+      ? env.getProperty("AI_ENABLED", Boolean.class, false)
+      : !env.getProperty("TERRA_AI_KEY", "").isBlank();
   }
-
-  record Sale(
-    String territory_id,
-    String period,
-    int retail,
-    int institutional,
-    int nrx,
-    int refills
-  ) {}
 
   @GetMapping("/workspace")
   @Transactional(
     readOnly = true,
     isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ
   )
-  Map<String, Object> workspace(CsrfToken csrf, Principal user) {
+  Map<String, Object> workspace(
+    CsrfToken csrf,
+    Principal user,
+    @RequestParam(defaultValue = "false") boolean split
+  ) {
     var u = access.active(user);
     String org = u.org();
     return Map.of(
@@ -50,7 +53,7 @@ class Workspace {
       "token",
       csrf.getToken(),
       "ai",
-      assistant.enabled(),
+      ai,
       "territories",
       db.queryForList(
         "select id,name,region,division,rep,brand,zip,goal,revision,effective from areas where org=? order by name",
@@ -65,19 +68,7 @@ class Workspace {
         org
       ),
       "sales",
-      db.query(
-        "select territory_id,period,retail,institutional,nrx,refills from revenue where org=? order by period,territory_id",
-        (r, i) ->
-          new Sale(
-            r.getString(1),
-            r.getString(2),
-            r.getInt(3),
-            r.getInt(4),
-            r.getInt(5),
-            r.getInt(6)
-          ),
-        org
-      ),
+      split || distributed ? List.of() : Sales.rows(db, org),
       "history",
       db.queryForList(
         "select id,happened,actor,detail from audit where org=? order by id desc limit 100",
@@ -122,6 +113,7 @@ class Workspace {
         a.revision
       ) != 1
     ) throw new ResponseStatusException(HttpStatus.CONFLICT);
+    access.emit(access.active(p).org(), "territory.assigned");
     log(
       p,
       old.get("name") +
@@ -161,6 +153,7 @@ class Workspace {
         id
       ) != 1
     ) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    access.emit(access.active(p).org(), "account.aligned");
     log(
       p,
       "Account #" +
@@ -178,26 +171,20 @@ class Workspace {
   @PostMapping("/calls")
   @Transactional
   void calls(@Valid @RequestBody Plan plan, Principal p) {
+    var member = access.active(p);
     for (int id : new TreeSet<>(plan.ids))
       if (
         db.update(
           "update accounts set planned=?,response='PENDING' where org=? and id=?",
           plan.planned,
-          access.active(p).org(),
+          member.org(),
           id
         ) != 1
       ) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    access.emit(member.org(), "calls.updated");
     log(
       p,
       (plan.planned ? "Planned calls for " : "Removed calls for ") + plan.ids
     );
-  }
-
-  record Question(@NotBlank @Size(max = 500) String message) {}
-
-  @PostMapping("/assistant")
-  Map<String, String> ask(@Valid @RequestBody Question q, Principal p) {
-    access.active(p);
-    return Map.of("intent", assistant.classify(q.message));
   }
 }
