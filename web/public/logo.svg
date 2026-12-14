@@ -1,1 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path fill="#079889" d="M13 4Q13 1 16 1H24Q27 1 27 4V13H36Q39 13 39 16V24Q39 27 36 27H27L20 20H13Z"/><path fill="#046c67" d="M27 36Q27 39 24 39H16Q13 39 13 36V27H4Q1 27 1 24V16Q1 13 4 13H13L20 20H27Z"/><path fill="#65d9bd" d="M13 13H27L20 20Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">TerraDecile</title>
+  <defs>
+    <linearGradient id="t" x1="20%" y1="0%" x2="65%" y2="100%">
+      <stop stop-color="#21d6b5"/>
+      <stop offset="1" stop-color="#00857c"/>
+    </linearGradient>
+    <linearGradient id="d" x1="95%" y1="5%" x2="20%" y2="100%">
+      <stop stop-color="#00a798"/>
+      <stop offset="1" stop-color="#07608a"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#d)" d="M38 6a26 26 0 0 1 0 52H16l12-12h10a14 14 0 0 0 0-28h-7z"/>
+  <path fill="url(#t)" d="M1 18 7 8q1.2-2 4-2h23l-7 12v23L15 53V18Z"/>
+  <path fill="#00565e" opacity=".34" d="M15 18h12L15 27z"/>
+  <circle cx="38" cy="32" r="6.2" fill="#f5a831"/>
+</svg>

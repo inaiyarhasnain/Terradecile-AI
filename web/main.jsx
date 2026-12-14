@@ -86,7 +86,7 @@ function App({ user }) {
   if (!data || new Set(data.sales.map((s) => s.period)).size < 24)
     return (
       <div className="center">
-        <img width="50" src="/logo.svg" />
+        <img width="50" src="/logo.svg?v=td2" alt="TerraDecile" />
         {error ||
           (data
             ? "Load territories and 24 months of sales to enable period comparisons."
@@ -421,7 +421,7 @@ function Dashboard({ data, load, user }) {
     <div className={collapsed ? "app toggle" : "app"}>
       <aside>
         <div className="brand">
-          <img src="/logo.svg" />
+          <img src="/logo.svg?v=td2" alt="" />
           TerraDecile
         </div>
         <nav>

@@ -58,7 +58,7 @@ const roles = ["Administrators", "Managers", "Field reps", "Doctors"];
 export function Logo() {
   return (
     <a className="td-logo" href="#home">
-      <img src="/logo.svg" alt="" />
+      <img src="/logo.svg?v=td2" alt="" />
       TerraDecile
     </a>
   );
@@ -363,7 +363,7 @@ function Preview({ index }) {
   return (
     <div className="previewFrame" key={index}>
       <img
-        src={"/tour" + index + ".webp"}
+        src={"/tour" + index + ".webp?v=td2"}
         alt={features[index][1] + " example with sample data"}
       />
     </div>
